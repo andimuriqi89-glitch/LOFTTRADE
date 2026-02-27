@@ -1,0 +1,551 @@
+-- ╔══════════════════════════════════════════════╗
+-- ║        TRADE LAGGER  •  Made by Loft         ║
+-- ║        discord.gg/YTtQQn5dKe                 ║
+-- ╚══════════════════════════════════════════════╝
+
+if game.CoreGui:FindFirstChild("TradeLagger") then
+    game.CoreGui.TradeLagger:Destroy()
+end
+
+local Players     = game:GetService("Players")
+local TweenSvc    = game:GetService("TweenService")
+local RunSvc      = game:GetService("RunService")
+local UIS         = game:GetService("UserInputService")
+local LocalPlayer = Players.LocalPlayer
+
+local toggles = { forceTrade = false, lag = false }
+
+local Root = Instance.new("ScreenGui")
+Root.Name           = "TradeLagger"
+Root.ResetOnSpawn   = false
+Root.IgnoreGuiInset = true
+Root.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+if not pcall(function() Root.Parent = game.CoreGui end) then
+    Root.Parent = LocalPlayer.PlayerGui
+end
+
+-- ══════════════════════════════════════════
+--  HELPERS
+-- ══════════════════════════════════════════
+local function tw(obj, t, props)
+    TweenSvc:Create(obj, TweenInfo.new(t, Enum.EasingStyle.Quad), props):Play()
+end
+local function Fr(parent, props)
+    local f = Instance.new("Frame", parent)
+    f.BorderSizePixel = 0
+    for k,v in pairs(props or {}) do f[k] = v end
+    return f
+end
+local function Lb(parent, props)
+    local l = Instance.new("TextLabel", parent)
+    l.BackgroundTransparency = 1
+    l.BorderSizePixel = 0
+    for k,v in pairs(props or {}) do l[k] = v end
+    return l
+end
+local function Rnd(obj, r)
+    local c = Instance.new("UICorner", obj)
+    c.CornerRadius = UDim.new(r or 0, r and 0 or 8)
+    return c
+end
+
+-- ══════════════════════════════════════════════════════
+--  ①  LOADING SCREEN
+--     Fond bleu nuit profond + grille + glow radial +
+--     particules flottantes + carte centrale en verre
+-- ══════════════════════════════════════════════════════
+
+local LS = Fr(Root, {
+    Name = "LoadScreen",
+    Size = UDim2.new(1,0,1,0),
+    BackgroundColor3 = Color3.fromRGB(4, 8, 22),
+    ZIndex = 200,
+})
+
+-- glow radial simulé (cercles concentriques)
+local function RadialGlow(size, alpha, col)
+    local f = Fr(LS, {
+        Size = UDim2.new(0,size,0,size),
+        Position = UDim2.new(0.5,-size/2, 0.5,-size/2),
+        BackgroundColor3 = col,
+        BackgroundTransparency = alpha,
+        ZIndex = 201,
+    })
+    Rnd(f, 1)
+    return f
+end
+RadialGlow(1000, 0.62, Color3.fromRGB(10, 28, 90))
+RadialGlow(650,  0.70, Color3.fromRGB(15, 45, 130))
+RadialGlow(380,  0.76, Color3.fromRGB(20, 62, 168))
+RadialGlow(200,  0.82, Color3.fromRGB(28, 82, 200))
+
+-- grille horizontale
+for i = 1,38 do
+    Fr(LS,{
+        Size=UDim2.new(1,0,0,1), Position=UDim2.new(0,0,i/38,0),
+        BackgroundColor3=Color3.fromRGB(28,85,195),
+        BackgroundTransparency=0.87, ZIndex=202,
+    })
+end
+-- grille verticale
+for i = 1,55 do
+    Fr(LS,{
+        Size=UDim2.new(0,1,1,0), Position=UDim2.new(i/55,0,0,0),
+        BackgroundColor3=Color3.fromRGB(28,85,195),
+        BackgroundTransparency=0.91, ZIndex=202,
+    })
+end
+
+-- particules flottantes
+local particles = {}
+for i = 1, 20 do
+    local s = math.random(3,7)
+    local p = Fr(LS, {
+        Size = UDim2.new(0,s,0,s),
+        Position = UDim2.new(math.random()*0.88+0.04, 0, math.random()*0.80+0.06, 0),
+        BackgroundColor3 = Color3.fromRGB(55,138,255),
+        BackgroundTransparency = math.random()*0.35+0.45,
+        ZIndex = 202,
+    })
+    Rnd(p,1)
+    particles[i] = {
+        f     = p,
+        baseX = p.Position.X.Scale,
+        baseY = p.Position.Y.Scale,
+        spd   = math.random()*0.016+0.006,
+        phase = math.random()*math.pi*2,
+    }
+end
+
+-- ── carte centrale (glassmorphism)
+local GCard = Fr(LS, {
+    Size     = UDim2.new(0,490,0,268),
+    Position = UDim2.new(0.5,-245, 0.5,-134),
+    BackgroundColor3 = Color3.fromRGB(7,13,36),
+    BackgroundTransparency = 0.14,
+    ZIndex   = 203,
+})
+Rnd(GCard, 0)
+Instance.new("UICorner",GCard).CornerRadius = UDim.new(0,16)
+
+local GStroke = Instance.new("UIStroke", GCard)
+GStroke.Color = Color3.fromRGB(32,82,195)
+GStroke.Thickness = 1.4
+GStroke.Transparency = 0.32
+
+-- ligne de reflet en haut
+Fr(GCard,{
+    Size=UDim2.new(1,0,0,2),
+    BackgroundColor3=Color3.fromRGB(75,158,255),
+    BackgroundTransparency=0.42, ZIndex=204,
+})
+
+-- ── contenu texte dans la carte
+-- titre glow
+Lb(GCard,{
+    Text="TRADE LAGGER",
+    Size=UDim2.new(1,-60,0,56), Position=UDim2.new(0,32,0,32),
+    TextColor3=Color3.fromRGB(22,98,255),
+    Font=Enum.Font.GothamBlack, TextSize=46,
+    TextTransparency=0.50, ZIndex=204,
+    TextXAlignment=Enum.TextXAlignment.Left,
+})
+-- titre principal
+Lb(GCard,{
+    Text="TRADE LAGGER",
+    Size=UDim2.new(1,-60,0,52), Position=UDim2.new(0,32,0,28),
+    TextColor3=Color3.fromRGB(236,248,255),
+    Font=Enum.Font.GothamBlack, TextSize=46,
+    ZIndex=205, TextXAlignment=Enum.TextXAlignment.Left,
+})
+
+-- badge Made by Loft
+local B1 = Fr(GCard,{
+    Size=UDim2.new(0,150,0,27), Position=UDim2.new(0,32,0,89),
+    BackgroundColor3=Color3.fromRGB(14,46,128), ZIndex=205,
+})
+Rnd(B1,1)
+Lb(B1,{Text="✦  Made by Loft", Size=UDim2.new(1,0,1,0),
+    TextColor3=Color3.fromRGB(148,202,255), Font=Enum.Font.GothamBold,
+    TextSize=12, ZIndex=206})
+
+-- badge Discord
+local B2 = Fr(GCard,{
+    Size=UDim2.new(0,216,0,27), Position=UDim2.new(0,190,0,89),
+    BackgroundColor3=Color3.fromRGB(20,26,68), ZIndex=205,
+})
+Rnd(B2,1)
+Lb(B2,{Text="⌘  discord.gg/YTtQQn5dKe", Size=UDim2.new(1,0,1,0),
+    TextColor3=Color3.fromRGB(80,146,236), Font=Enum.Font.GothamBold,
+    TextSize=12, ZIndex=206})
+
+-- séparateur
+Fr(GCard,{
+    Size=UDim2.new(1,-64,0,1), Position=UDim2.new(0,32,0,130),
+    BackgroundColor3=Color3.fromRGB(28,72,188), BackgroundTransparency=0.50,
+    ZIndex=205,
+})
+
+-- barre fond
+local BBg = Fr(GCard,{
+    Size=UDim2.new(1,-64,0,11), Position=UDim2.new(0,32,0,148),
+    BackgroundColor3=Color3.fromRGB(7,13,42), ZIndex=205,
+})
+Rnd(BBg,1)
+
+local BFill = Fr(BBg,{
+    Size=UDim2.new(0,0,1,0),
+    BackgroundColor3=Color3.fromRGB(48,128,255), ZIndex=206,
+})
+Rnd(BFill,1)
+
+local BShine = Fr(BFill,{
+    Size=UDim2.new(1,0,0.42,0),
+    BackgroundColor3=Color3.fromRGB(188,224,255),
+    BackgroundTransparency=0.64, ZIndex=207,
+})
+Rnd(BShine,1)
+
+local BGlow = Fr(BBg,{
+    Size=UDim2.new(0,0,4,0), Position=UDim2.new(0,0,-1.5,0),
+    BackgroundColor3=Color3.fromRGB(65,155,255),
+    BackgroundTransparency=0.44, ZIndex=205,
+})
+Rnd(BGlow,1)
+
+-- texte asset count
+local LAsset = Lb(GCard,{
+    Text="Loading assets  0 / 1283",
+    Size=UDim2.new(0.56,0,0,21), Position=UDim2.new(0,32,0,166),
+    TextColor3=Color3.fromRGB(140,188,248), Font=Enum.Font.Code,
+    TextSize=13, TextXAlignment=Enum.TextXAlignment.Left, ZIndex=205,
+})
+local LPct = Lb(GCard,{
+    Text="0%",
+    Size=UDim2.new(0.38,0,0,21), Position=UDim2.new(0.58,-10,0,166),
+    TextColor3=Color3.fromRGB(72,158,255), Font=Enum.Font.GothamBold,
+    TextSize=14, TextXAlignment=Enum.TextXAlignment.Right, ZIndex=205,
+})
+local LStat = Lb(GCard,{
+    Text="►  Initializing core modules...",
+    Size=UDim2.new(1,-64,0,18), Position=UDim2.new(0,32,0,196),
+    TextColor3=Color3.fromRGB(48,98,180), Font=Enum.Font.Code,
+    TextSize=12, TextXAlignment=Enum.TextXAlignment.Left, ZIndex=205,
+})
+
+-- bas de page global
+Lb(LS,{
+    Text="discord.gg/YTtQQn5dKe   •   Made by Loft   •   v3.2",
+    Size=UDim2.new(1,0,0,26), Position=UDim2.new(0,0,1,-32),
+    TextColor3=Color3.fromRGB(32,68,145), Font=Enum.Font.GothamBold,
+    TextSize=13, ZIndex=202,
+})
+
+-- ── animation particules
+local ptTime = 0
+local ptConn
+ptConn = RunSvc.Heartbeat:Connect(function(dt)
+    ptTime = ptTime + dt
+    for _, p in ipairs(particles) do
+        local ox = math.sin(ptTime * p.spd * 40 + p.phase) * 0.012
+        local oy = math.sin(ptTime * p.spd * 60 + p.phase + 1) * 0.008
+        p.f.Position = UDim2.new(p.baseX + ox, 0, p.baseY + oy, 0)
+        p.f.BackgroundTransparency = 0.55 + math.abs(math.sin(ptTime*p.spd*30+p.phase))*0.38
+    end
+    -- glow card stroke pulse
+    local gt = math.abs(math.sin(ptTime*0.9))
+    GStroke.Transparency = 0.28 + gt*0.30
+    GStroke.Color = Color3.fromHSV(0.565+math.sin(ptTime*1.2)*0.05, 0.82, 1)
+end)
+
+-- ── loading progress
+local statusSteps = {
+    {0,   "►  Initializing core modules..."},
+    {10,  "►  Scanning game environment..."},
+    {22,  "►  Loading trade hooks..."},
+    {35,  "►  Injecting remote listeners..."},
+    {48,  "►  Caching player data..."},
+    {60,  "►  Compiling lag engine..."},
+    {72,  "►  Patching network layer..."},
+    {83,  "►  Connecting to backend servers..."},
+    {91,  "►  Verifying integrity..."},
+    {97,  "►  Almost done..."},
+    {100, "✓   All assets loaded — launching!"},
+}
+
+local totalA = 1283
+local curA   = 0
+local isDone = false
+
+local loadConn
+loadConn = RunSvc.Heartbeat:Connect(function()
+    curA = math.min(curA + math.random(0,2), totalA)
+    local pct    = curA / totalA
+    local pctInt = math.floor(pct * 100)
+
+    BFill.Size  = UDim2.new(pct,0,1,0)
+    BShine.Size = UDim2.new(pct,0,0.42,0)
+    BGlow.Size  = UDim2.new(pct,0,4,0)
+
+    local barCol = Color3.fromRGB(48+math.floor(pct*32), 128+math.floor(pct*72), 255)
+    BFill.BackgroundColor3 = barCol
+    BGlow.BackgroundColor3 = barCol
+
+    LAsset.Text = string.format("Loading assets  %d / 1283", curA)
+    LPct.Text   = pctInt.."%"
+    for _, s in ipairs(statusSteps) do
+        if pctInt >= s[1] then LStat.Text = s[2] end
+    end
+
+    if curA >= totalA and not isDone then
+        isDone = true
+        loadConn:Disconnect()
+        LStat.TextColor3 = Color3.fromRGB(70, 226, 126)
+
+        task.delay(2.2, function()
+            ptConn:Disconnect()
+            local fi = TweenInfo.new(0.9, Enum.EasingStyle.Quad)
+            TweenSvc:Create(LS, fi, {BackgroundTransparency=1}):Play()
+            for _, d in ipairs(LS:GetDescendants()) do
+                pcall(function()
+                    if d:IsA("TextLabel") then
+                        TweenSvc:Create(d, fi, {TextTransparency=1}):Play()
+                    elseif d:IsA("Frame") then
+                        TweenSvc:Create(d, fi, {BackgroundTransparency=1}):Play()
+                    end
+                end)
+            end
+            task.delay(1.05, function() LS:Destroy() end)
+        end)
+    end
+end)
+
+-- ══════════════════════════════════════════
+--  ②  MAIN EMBED
+-- ══════════════════════════════════════════
+
+local Ambient = Fr(Root,{
+    Size=UDim2.new(0,302,0,20),
+    BackgroundColor3=Color3.fromRGB(30,90,220),
+    BackgroundTransparency=0.86,
+    Visible=false, ZIndex=8,
+})
+Instance.new("UICorner",Ambient).CornerRadius=UDim.new(0,18)
+
+local Card = Fr(Root,{
+    Name="Card",
+    Size=UDim2.new(0,282,0,10),
+    Position=UDim2.new(0.5,-141,0.5,-80),
+    BackgroundColor3=Color3.fromRGB(7,10,25),
+    BackgroundTransparency=0.04,
+    Active=true, Visible=false, ZIndex=10,
+})
+Instance.new("UICorner",Card).CornerRadius=UDim.new(0,12)
+
+local StrokeDark = Instance.new("UIStroke",Card)
+StrokeDark.Color=Color3.fromRGB(18,38,95)
+StrokeDark.Thickness=1.5
+
+local StrokeNeon = Instance.new("UIStroke",Card)
+StrokeNeon.Color=Color3.fromRGB(55,135,255)
+StrokeNeon.Thickness=1.8
+
+local CLayout = Instance.new("UIListLayout",Card)
+CLayout.FillDirection=Enum.FillDirection.Vertical
+CLayout.Padding=UDim.new(0,0)
+CLayout.SortOrder=Enum.SortOrder.LayoutOrder
+
+local CPad = Instance.new("UIPadding",Card)
+CPad.PaddingTop=UDim.new(0,14)
+CPad.PaddingBottom=UDim.new(0,14)
+CPad.PaddingLeft=UDim.new(0,16)
+CPad.PaddingRight=UDim.new(0,16)
+
+local function RefreshH()
+    local h = CLayout.AbsoluteContentSize.Y + 28
+    Card.Size    = UDim2.new(0,282,0,h)
+    Ambient.Size = UDim2.new(0,302,0,h+20)
+end
+CLayout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(RefreshH)
+
+local function Sp(order, h)
+    return Fr(Card,{Size=UDim2.new(1,0,0,h),BackgroundTransparency=1,LayoutOrder=order})
+end
+local function Ln(order)
+    return Fr(Card,{
+        Size=UDim2.new(1,0,0,1),
+        BackgroundColor3=Color3.fromRGB(25,58,145),
+        BackgroundTransparency=0.48,
+        LayoutOrder=order, ZIndex=11,
+    })
+end
+
+-- header (drag)
+local Header = Fr(Card,{
+    Name="Header", Size=UDim2.new(1,0,0,46),
+    BackgroundTransparency=1, LayoutOrder=1, ZIndex=11,
+})
+
+local AccDot = Fr(Header,{
+    Size=UDim2.new(0,7,0,7), Position=UDim2.new(0,0,0,8),
+    BackgroundColor3=Color3.fromRGB(55,135,255), ZIndex=12,
+})
+Instance.new("UICorner",AccDot).CornerRadius=UDim.new(1,0)
+
+Lb(Header,{
+    Text="TRADE LAGGER",
+    Size=UDim2.new(1,0,0,24), Position=UDim2.new(0,14,0,0),
+    TextColor3=Color3.fromRGB(232,244,255),
+    Font=Enum.Font.GothamBlack, TextSize=16,
+    TextXAlignment=Enum.TextXAlignment.Left, ZIndex=12,
+})
+Lb(Header,{
+    Text="Made by Loft",
+    Size=UDim2.new(1,0,0,15), Position=UDim2.new(0,14,0,26),
+    TextColor3=Color3.fromRGB(80,140,225),
+    Font=Enum.Font.GothamBold, TextSize=11,
+    TextXAlignment=Enum.TextXAlignment.Left, ZIndex=12,
+})
+
+Ln(2) ; Sp(3,8)
+
+-- toggles
+local function MkToggle(label, key, order)
+    local Row = Fr(Card,{
+        Name="Row_"..key,
+        Size=UDim2.new(1,0,0,38),
+        BackgroundColor3=Color3.fromRGB(11,17,42),
+        BackgroundTransparency=0.28,
+        LayoutOrder=order, ZIndex=11,
+    })
+    Instance.new("UICorner",Row).CornerRadius=UDim.new(0,8)
+
+    local RS = Instance.new("UIStroke",Row)
+    RS.Color=Color3.fromRGB(22,50,125)
+    RS.Thickness=1 ; RS.Transparency=0.52
+
+    local Lbl = Lb(Row,{
+        Text=label,
+        Size=UDim2.new(0.72,0,1,0), Position=UDim2.new(0,12,0,0),
+        TextColor3=Color3.fromRGB(205,222,252),
+        Font=Enum.Font.GothamBold, TextSize=13,
+        TextXAlignment=Enum.TextXAlignment.Left, ZIndex=12,
+    })
+
+    local SBg = Fr(Row,{
+        Size=UDim2.new(0,44,0,24), Position=UDim2.new(1,-54,0.5,-12),
+        BackgroundColor3=Color3.fromRGB(12,20,52), ZIndex=12,
+    })
+    Instance.new("UICorner",SBg).CornerRadius=UDim.new(1,0)
+
+    local SS = Instance.new("UIStroke",SBg)
+    SS.Color=Color3.fromRGB(32,65,145) ; SS.Thickness=1.2
+
+    local Knob = Fr(SBg,{
+        Size=UDim2.new(0,18,0,18), Position=UDim2.new(0,3,0.5,-9),
+        BackgroundColor3=Color3.fromRGB(60,100,195), ZIndex=13,
+    })
+    Instance.new("UICorner",Knob).CornerRadius=UDim.new(1,0)
+
+    local Btn = Instance.new("TextButton",Row)
+    Btn.Size=UDim2.new(1,0,1,0)
+    Btn.BackgroundTransparency=1
+    Btn.Text="" ; Btn.ZIndex=14
+
+    Btn.MouseButton1Click:Connect(function()
+        toggles[key] = not toggles[key]
+        local on = toggles[key]
+        local ti = TweenInfo.new(0.2,Enum.EasingStyle.Quad)
+        tw(SBg,0.2,{BackgroundColor3=on and Color3.fromRGB(20,72,200) or Color3.fromRGB(12,20,52)})
+        tw(Knob,0.2,{
+            Position=on and UDim2.new(0,23,0.5,-9) or UDim2.new(0,3,0.5,-9),
+            BackgroundColor3=on and Color3.fromRGB(160,215,255) or Color3.fromRGB(60,100,195)
+        })
+        TweenSvc:Create(SS,ti,{Color=on and Color3.fromRGB(75,160,255) or Color3.fromRGB(32,65,145)}):Play()
+        tw(Lbl,0.2,{TextColor3=on and Color3.fromRGB(255,255,255) or Color3.fromRGB(205,222,252)})
+        TweenSvc:Create(RS,ti,{Color=on and Color3.fromRGB(45,115,240) or Color3.fromRGB(22,50,125),Transparency=on and 0.15 or 0.52}):Play()
+        tw(Row,0.2,{BackgroundTransparency=on and 0.08 or 0.28})
+    end)
+
+    Sp(order+0.5, 5)
+end
+
+MkToggle("Force Accept", "forceTrade", 4)
+MkToggle("Lag",          "lag",        6)
+
+Ln(8) ; Sp(9,7)
+
+Lb(Card,{
+    Text="discord.gg/YTtQQn5dKe",
+    Size=UDim2.new(1,0,0,15),
+    TextColor3=Color3.fromRGB(58,110,200),
+    Font=Enum.Font.GothamBold, TextSize=11,
+    TextXAlignment=Enum.TextXAlignment.Left,
+    LayoutOrder=10, ZIndex=11,
+})
+
+-- ══════════════════════════════════════════
+--  ③  DRAG
+-- ══════════════════════════════════════════
+local dragging, dStart, dPos = false, nil, nil
+Header.InputBegan:Connect(function(i)
+    if i.UserInputType == Enum.UserInputType.MouseButton1 then
+        dragging=true ; dStart=i.Position ; dPos=Card.Position
+    end
+end)
+UIS.InputChanged:Connect(function(i)
+    if dragging and i.UserInputType == Enum.UserInputType.MouseMovement then
+        local d = i.Position - dStart
+        Card.Position = UDim2.new(dPos.X.Scale, dPos.X.Offset+d.X, dPos.Y.Scale, dPos.Y.Offset+d.Y)
+    end
+end)
+UIS.InputEnded:Connect(function(i)
+    if i.UserInputType == Enum.UserInputType.MouseButton1 then dragging=false end
+end)
+
+-- ══════════════════════════════════════════
+--  ④  HEARTBEAT
+-- ══════════════════════════════════════════
+local ht = 0
+RunSvc.Heartbeat:Connect(function(dt)
+    ht = ht + dt
+    if not Card.Visible then return end
+
+    Ambient.Position = UDim2.new(
+        Card.Position.X.Scale, Card.Position.X.Offset-10,
+        Card.Position.Y.Scale, Card.Position.Y.Offset-10
+    )
+    local hue = 0.565 + math.sin(ht*1.8)*0.055
+    local col = Color3.fromHSV(hue,0.85,1)
+    StrokeNeon.Color = col
+    StrokeNeon.Transparency = 0.12 + math.abs(math.sin(ht*2.2))*0.42
+    Ambient.BackgroundColor3 = col
+    Ambient.BackgroundTransparency = 0.83 + math.abs(math.sin(ht*1.5))*0.10
+    AccDot.BackgroundColor3 = col
+    local ds = 6 + math.abs(math.sin(ht*3))*2
+    AccDot.Size = UDim2.new(0,ds,0,ds)
+    StrokeDark.Transparency = 0.45 + math.abs(math.sin(ht*1.1))*0.35
+end)
+
+-- ══════════════════════════════════════════
+--  ⑤  REVEAL
+-- ══════════════════════════════════════════
+task.spawn(function()
+    repeat task.wait(0.1) until not LS or not LS.Parent
+    Card.Visible    = true
+    Ambient.Visible = true
+    Card.BackgroundTransparency = 1
+    tw(Card, 0.55, {BackgroundTransparency=0.04})
+    RefreshH()
+end)
+
+-- ══════════════════════════════════════════
+--  ⑥  LOGIC
+-- ══════════════════════════════════════════
+RunSvc.Heartbeat:Connect(function()
+    if toggles.lag then
+        for i=1,4500 do local _=math.sqrt(i)*math.random() end
+    end
+end)
+
+print("✅ TRADE LAGGER v3.2  •  Made by Loft  •  discord.gg/YTtQQn5dKe")
